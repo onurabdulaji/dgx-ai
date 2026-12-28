@@ -36,7 +36,7 @@ The backend now has model-agnostic routes:
 
 Configure `VLLM_BASE_URL` to the vLLM service URL reachable from the backend container (default: `http://vllm:8000`). `VLLM_API_KEY` is optional and must be supplied through the runtime environment or a secret manager, never committed. `VLLM_REQUEST_TIMEOUT_SECONDS` defaults to 120. Connection failures return HTTP 503, request timeouts return 504, and invalid/upstream failures return 502. Streaming is explicitly not implemented.
 
-The model-free stage does not run a vLLM server. Backend route tests must use a mocked upstream and do not constitute an inference test. Backend readiness currently reports process readiness and does not claim that inference is available. The default Compose file does not yet define a vLLM service; do not start inference routes until one is configured with a model.
+The model-free stage does not run a vLLM server. Backend route tests use a mocked upstream and do not constitute an inference test. Backend readiness currently reports process readiness and does not claim that inference is available. The default Compose file does not yet define a vLLM service; do not start inference routes until one is configured with a model.
 
 ## Operational boundaries
 
