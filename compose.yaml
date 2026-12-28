@@ -1,0 +1,25 @@
+name: dgx-ai
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    image: dgx-ai-backend:local
+    init: true
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+    ports:
+      - "${BACKEND_BIND:-127.0.0.1}:8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1.0
+    stop_grace_period: 10s
