@@ -72,6 +72,12 @@ services:
       APP_ENV: production
       VLLM_BASE_URL: "${VLLM_BASE_URL:-http://vllm:8000}"
       VLLM_REQUEST_TIMEOUT_SECONDS: "${VLLM_REQUEST_TIMEOUT_SECONDS:-600}"
+      LLMFIT_SOCKET_PATH: /run/llmfit/llmfit.sock
+      LLMFIT_REQUEST_TIMEOUT_SECONDS: "${LLMFIT_REQUEST_TIMEOUT_SECONDS:-10}"
+    volumes:
+      - "${HOME}/.local/run/llmfit:/run/llmfit:ro"
+    group_add:
+      - "${LLMFIT_SOCKET_GID:-1000}"
     ports:
       - "${BACKEND_BIND:-127.0.0.1}:8000:8000"
     read_only: true
