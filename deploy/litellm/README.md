@@ -30,7 +30,15 @@ The LiteLLM container waits for vLLM health. The host must already have the pinn
 
 ## User keys and smoke test
 
-Use the master key only for administration. Generate a distinct key per user, restrict each key to the configured model, and record the key securely outside GitHub and chat:
+The `.env` file is read by Docker Compose, but its variables are not automatically exported to your interactive shell. Load them locally before using the admin key in `curl`; this does not print the values:
+
+```bash
+set -a
+. ./.env
+set +a
+```
+
+Use the master key only for administration. Generate a distinct key per user, restrict each key to the configured model, and record the returned user key securely outside GitHub and chat:
 
 ```bash
 curl --fail-with-body -X POST http://127.0.0.1:4000/key/generate \
