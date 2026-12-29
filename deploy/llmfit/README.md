@@ -38,4 +38,6 @@ Backend routes:
 - `GET /api/v1/llmfit/models?runtime=vllm&min_fit=good&limit=20&max_context=262144` — filtered fit recommendations.
 - `GET /api/v1/models` remains the list of models actually loaded by vLLM.
 
-`estimated_tps` is a projection, not a measured benchmark; check `measured_tps` and `installed` before treating results as runtime inventory. llmfit's default context cap is 8192 tokens unless `max_context` is supplied.
+## Interpreting recommendations
+
+Treat llmfit results as hardware-capacity guidance, not an incremental scheduler for the currently running model. On this Spark, with Qwen4 vLLM active, the system endpoint reported about 13.76 GB available RAM, while model records still used 121.69 GB as `memory_available_gb` and returned `Perfect`. Do not infer that an additional model fits alongside the active vLLM process from that fit label. `estimated_tps` is a projection, not a measured benchmark; check `measured_tps` and `installed` before treating results as runtime inventory. llmfit's default context cap is 8192 tokens unless `max_context` is supplied.
