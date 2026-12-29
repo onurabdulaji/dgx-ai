@@ -17,16 +17,16 @@ LiteLLM is the authenticated OpenAI-compatible entry point for model clients. It
    ```
 
    Stop if signature verification fails. The project changes do not pull any image or model.
-5. Validate and start only when Onur is ready to deploy:
+5. Validate and start the complete stack only when Onur is ready to deploy:
 
    ```bash
    docker compose config --quiet
-   docker compose up -d postgres litellm
+   docker compose up -d --build
    docker compose ps
    docker compose logs --tail=100 postgres litellm
    ```
 
-The LiteLLM container waits for vLLM health. On a fresh host, start the existing vLLM/backend stack using the normal project procedure; model weights and host caches are not part of this repository. PostgreSQL data is kept in the named `litellm-postgres-data` volume. `docker compose down` preserves the named volume; do not use `docker compose down -v`.
+The LiteLLM container waits for vLLM health. The host must already have the pinned model and caches described in the main README; model weights and host caches are not part of this repository. PostgreSQL data is kept in the named `litellm-postgres-data` volume. `docker compose down` preserves the named volume; do not use `docker compose down -v`.
 
 ## User keys and smoke test
 
