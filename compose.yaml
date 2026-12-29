@@ -169,6 +169,7 @@ services:
       OPENAI_API_KEY: "${OPENWEBUI_LITELLM_API_KEY:?Set OPENWEBUI_LITELLM_API_KEY in the untracked .env file}"
       DEFAULT_USER_ROLE: pending
       ENABLE_OPENAI_API_PASSTHROUGH: "false"
+      CORS_ALLOW_ORIGIN: "${OPENWEBUI_CORS_ALLOW_ORIGIN:-http://127.0.0.1:3001}"
     volumes:
       - open-webui-data:/app/backend/data
     ports:
