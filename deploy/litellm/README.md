@@ -7,7 +7,16 @@ LiteLLM is the authenticated OpenAI-compatible entry point for model clients. It
 1. On Spark, copy the tracked template to the ignored local file: `cp .env.example .env`.
 2. Replace all three secret placeholders with independent random values. For example, generate a candidate with `openssl rand -hex 32`. The master key must start with `sk-`; the salt key must remain stable after initial use. Do not commit or share `.env`.
 3. Keep `LITELLM_BIND=127.0.0.1` for local validation. For remote client access, choose the Spark host's intended VPN/Tailscale interface or use `0.0.0.0` only after applying host firewall rules limited to those private client networks. Do not expose port 4000 to the public internet. The local VPN subnet and peer policy must be verified on Spark before changing the bind.
-4. Review the pinned image references and verify LiteLLM's image signature/provenance on the deployment host before pulling. The LiteLLM image is pinned to v1.115.1; the PostgreSQL image is pinned to 17.12. No image or model pull is performed by repository changes.
+4. LiteLLM is pinned to `v1.115.1`; PostgreSQL is pinned to `17.12`. Before deployment, verify the exact pinned LiteLLM image digest (do not verify a mutable tag):
+
+   ```bash
+   cosign verify \
+     --certificate-identity 'https://github.com/BerriAI/project-releaser/.github/workflows/release.yml@refs/heads/main' \
+     --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
+     ghcr.io/berriai/litellm@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110
+   ```
+
+   Stop if signature verification fails. The project changes do not pull any image or model.
 5. Validate and start only when Onur is ready to deploy:
 
    ```bash
@@ -39,7 +48,7 @@ curl --fail-with-body http://127.0.0.1:4000/v1/chat/completions \
   -d '{"model":"Qwen4-35B-A3B-FP8","messages":[{"role":"user","content":"Reply exactly: LITELLM_QWEN_OK"}],"max_tokens":32}'
 ```
 
-There are no per-user RPM/TPM quotas initially. Keep a global concurrency/overload safety policy aligned with the vLLM engine's configured maximum of 8 sequences; validate actual contention before increasing it.
+There are no per-user RPM/TPM quotas initially. A single LiteLLM deployment limit of 8 parallel requests is configured to match the vLLM engine's current maximum of 8 sequences; validate contention on Spark before changing it. Retries are disabled to avoid automatic duplicate load.
 
 ## Privacy and security
 
