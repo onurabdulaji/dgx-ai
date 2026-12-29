@@ -1,0 +1,35 @@
+{
+    admin off
+}
+
+https://10.30.247.10 {
+    tls internal
+    reverse_proxy open-webui:8080
+}
+
+https://100.112.65.44 {
+    tls internal
+    reverse_proxy open-webui:8080
+}
+
+https://10.30.247.10:8443 {
+    tls internal
+    @litellm_inference path /v1 /v1/*
+    handle @litellm_inference {
+        reverse_proxy litellm:4000
+    }
+    handle {
+        respond "Not found" 404
+    }
+}
+
+https://100.112.65.44:8443 {
+    tls internal
+    @litellm_inference path /v1 /v1/*
+    handle @litellm_inference {
+        reverse_proxy litellm:4000
+    }
+    handle {
+        respond "Not found" 404
+    }
+}
