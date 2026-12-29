@@ -7,7 +7,7 @@ LiteLLM is the authenticated OpenAI-compatible entry point for model clients. It
 1. On Spark, copy the tracked template to the ignored local file: `cp .env.example .env`.
 2. Replace all three secret placeholders with independent random values. For example, generate a candidate with `openssl rand -hex 32`. The master key must start with `sk-`; the salt key must remain stable after initial use. Do not commit or share `.env`.
 3. Keep `LITELLM_BIND=127.0.0.1` for local validation. For remote client access, choose the Spark host's intended VPN/Tailscale interface or use `0.0.0.0` only after applying host firewall rules limited to those private client networks. Do not expose port 4000 to the public internet. The local VPN subnet and peer policy must be verified on Spark before changing the bind.
-4. LiteLLM is pinned to `v1.115.1`; PostgreSQL is pinned to `17.12`. Before deployment, verify the exact pinned LiteLLM image digest (do not verify a mutable tag):
+4. LiteLLM is pinned to `v1.115.1`; PostgreSQL is pinned to `17.12`. Cosign verification is recommended but is not required by Docker Compose. If Cosign is already available in a trusted environment, verify the exact pinned LiteLLM image digest (not a mutable tag):
 
    ```bash
    cosign verify \
@@ -16,7 +16,7 @@ LiteLLM is the authenticated OpenAI-compatible entry point for model clients. It
      ghcr.io/berriai/litellm@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110
    ```
 
-   Stop if signature verification fails. The project changes do not pull any image or model.
+   A successful check authenticates the image publisher/workflow for that digest. Digest pinning alone ensures the pulled bytes match the configured digest, but does not cryptographically prove who published them. If verification fails, do not pull. If Cosign is unavailable, do not install it solely to run the stack; record that signature verification was skipped and retain the pinned digest. The project changes do not pull any image or model.
 5. Validate and start the complete stack only when Onur is ready to deploy:
 
    ```bash
