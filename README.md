@@ -1,51 +1,35 @@
 # DGX AI
 
-## Backend and local Qwen4 inference
+## Architecture
 
-The Compose stack runs a FastAPI backend and a local vLLM service on the private Compose network. The vLLM service has no host-published port; the backend reaches it at `http://vllm:8000`. The backend API is bound to loopback (`127.0.0.1:8000`) by default.
+The DGX Spark Compose stack runs a local Qwen4 model in vLLM, a CPU-only FastAPI backend, and a LiteLLM API gateway for multiple model clients. vLLM remains private on the Compose network. Client model requests should enter through LiteLLM, which authenticates separate per-user API keys and forwards requests to vLLM. The backend remains responsible for platform APIs and llmfit integration; its host port is loopback-only by default.
 
-The vLLM image is pinned to the DGX Spark-validated ARM64 digest. It serves the locally cached `Qwen/Qwen4-35B-A3B-FP8` snapshot at revision `96ea0a8503cae69ab63ba4710bce595e50d2998e`; model weights and caches are not stored in this repository. The host must have the HF cache under `~/.cache/huggingface` and the FlashInfer cache under `~/.cache/flashinfer`.
+PostgreSQL is a local persistent dependency for LiteLLM virtual keys and usage metadata. All services are on-prem; this project does not require a cloud model provider. LiteLLM's host port is loopback-only by default. Remote access requires an explicit private-interface bind and host firewall rules for the local VPN/Tailscale networks; never expose it to the public internet.
 
-The tested model configuration is text-only, maximum context 262,144 tokens, up to 8 sequences, 8,192 batched tokens, 0.85 GPU-memory budget, NVFP4 KV cache, and MTP with 3 speculative tokens. On DGX Spark, CPU and GPU share unified memory; avoid running other large workloads alongside vLLM. The first startup may spend several minutes compiling kernels. Compose waits for the vLLM `/v1/models` health check before starting the backend.
+See [LiteLLM gateway operations](deploy/litellm/README.md) for secrets, user keys, network exposure, privacy, and smoke tests.
 
-### Download the pinned model revision (if not already cached)
+## DGX Spark model and resources
 
-```bash
-hf download Qwen/Qwen4-35B-A3B-FP8 \
-  --revision 96ea0a8503cae69ab63ba4710bce595e50d2998e
-mkdir -p "$HOME/.cache/flashinfer"
-```
+The vLLM image is pinned to the DGX Spark-validated ARM64 digest. It serves the locally cached `Qwen/Qwen4-35B-A3B-FP8` snapshot at revision `96ea0a8503cae69ab63ba4710bce595e50d2998e`; model weights and caches are not stored in this repository. The host must have the Hugging Face cache under `~/.cache/huggingface` and FlashInfer cache under `~/.cache/flashinfer`.
 
-### Start and smoke-test the stack on DGX Spark
+The current Compose serving profile is text-only, maximum context 262,144 tokens, up to 8 sequences, 8,192 batched tokens, `gpu-memory-utilization=0.70`, NVFP4 KV cache, and MTP with 2 speculative tokens. CPU and GPU share unified memory on DGX Spark; avoid competing large workloads. First startup may spend several minutes compiling kernels. Compose waits for the vLLM `/v1/models` health check before starting dependent services.
 
-Stop any standalone vLLM test container that is still using the GPU before starting Compose.
+## Spark deployment and validation
+
+On Spark, create an untracked `.env` from `.env.example`, generate independent secrets, and review [the LiteLLM deployment notes](deploy/litellm/README.md) before starting. Never put secrets, model weights, or caches in Git.
 
 ```bash
 docker compose config --quiet
 docker compose up -d --build
 docker compose ps
-docker compose logs -f vllm
+docker compose logs -f vllm litellm
 ```
 
-After vLLM is healthy, test through the backend (not directly to vLLM):
+Run the documented LiteLLM smoke test after vLLM becomes healthy. Verify llmfit through the backend if its native host Unix socket server is running. Bring down temporary test containers with `docker compose down`; do not use `-v` because the PostgreSQL volume is persistent.
 
-```bash
-curl --fail http://127.0.0.1:8000/api/v1/models
+The backend supports non-streaming chat at its own loopback-only API; streaming there returns HTTP 501. Model clients use LiteLLM directly, so test supported streaming/tool behavior against the actual clients and Qwen profile. LiteLLM does not add model capabilities absent from the text-only vLLM configuration.
 
-curl --fail http://127.0.0.1:8000/api/v1/chat/completions \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "model": "Qwen4-35B-A3B-FP8",
-    "messages": [{"role": "user", "content": "Reply with exactly: BACKEND_QWEN_OK"}],
-    "max_tokens": 32
-  }'
-```
-
-Stop the stack with `docker compose down`. This does not delete the host model or FlashInfer caches.
-
-The backend currently supports non-streaming chat completions; streaming returns HTTP 501. Tool-call results are passed through, but the backend does not execute tool calls itself. `GET /health/ready` reports backend-process readiness; Compose's vLLM health check gates initial backend startup.
-
-### Run the backend test build
+## Backend tests
 
 ```bash
 docker build --target test -f backend/Dockerfile -t dgx-ai-backend-test .
