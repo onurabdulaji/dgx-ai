@@ -6,8 +6,10 @@ OpenWebUI is the human-facing UI. It connects to LiteLLM over the private Compos
 
 - Image: `ghcr.io/open-webui/open-webui:v0.14.3`, explicitly targeting `linux/arm64`. The upstream v0.14.3 Docker workflow builds both `linux/arm64` and `linux/amd64`.
 - The image uses an explicit release tag, not a content-addressed digest. Onur approved proceeding with v0.14.3; digest pinning can be added after the upstream registry metadata is verifiable.
-- The host port defaults to loopback only: `127.0.0.1:3000`. Do not change `OPENWEBUI_BIND` to a wider bind until the host firewall and LAN/VPN/Tailscale access policy are explicitly validated. The current Spark host has UFW inactive and nftables input policy accepting by default; do not treat network reachability as restricted by UFW.
-- CORS is restricted by default to the exact workstation origin used by the SSH tunnel: `http://127.0.0.1:3001`. Set `OPENWEBUI_CORS_ALLOW_ORIGIN` to a semicolon-separated list of exact origins if the browser uses other approved URLs; never set `*` for production.
+- OpenWebUI host port 3000 binds only to loopback, the Spark LAN/VPN address `10.30.247.10`, and the Spark Tailscale address `100.112.65.44`; it does not bind to all interfaces. URLs are `http://10.30.247.10:3000` for company LAN/VPN and `http://100.112.65.44:3000` for Tailscale. The local SSH tunnel remains available.
+- CORS allows only exact origins: the local tunnel, local Spark browser, company LAN/VPN URL, and Tailscale URL. Add exact origins if users use a different URL; never set `*` in production.
+- Host UFW is inactive and nftables INPUT policy was observed as accept. These interface binds are not a host firewall allowlist; reachability relies on the company LAN/VPN routing and Tailscale ACL. Do not expose this host to a public network.
+- LiteLLM and FastAPI remain loopback-only; vLLM and PostgreSQL remain unpublished to host networks.
 - OpenWebUI authentication is enabled. The first account created in a fresh instance becomes the administrator; new users default to `pending`. Keep `ENABLE_OPENAI_API_PASSTHROUGH` disabled.
 
 ## Secrets and first startup
@@ -24,13 +26,10 @@ OpenWebUI is the human-facing UI. It connects to LiteLLM over the private Compos
    docker compose logs --tail=100 open-webui
    ```
 
-5. For initial setup from a workstation, keep a client-initiated SSH tunnel open:
-
-   ```bash
-   ssh -N -L 3001:127.0.0.1:3000 nvidia@100.112.65.44
-   ```
-
-   Then browse to `http://127.0.0.1:3001`. The same tunnel can use the approved Spark SSH target `nvidia@10.30.247.10` when connected to the company network/VPN. These are SSH host addresses, not application URLs.
+5. OpenWebUI URLs:
+   - Company LAN or corporate VPN: `http://10.30.247.10:3000`
+   - Onur's Tailscale connection: `http://100.112.65.44:3000`
+   - Initial SSH tunnel: `ssh -N -L 3001:127.0.0.1:3000 nvidia@100.112.65.44`, then browse to `http://127.0.0.1:3001`.
 
 On first startup, OpenWebUI downloaded its default embedding model (`sentence-transformers/all-MiniLM-L6-v2`) from Hugging Face and cached it in the OpenWebUI data volume. Embedding inference runs locally; this is not cloud LLM inference, but initial startup did require external model-asset requests. If the platform requires zero runtime egress, replace or pre-stage this embedding model before relying on RAG.
 
