@@ -1,5 +1,62 @@
 name: dgx-ai
 services:
+  vllm:
+    image: vllm/vllm-openai@sha256:c99338b3803c0e18f6f7d46994a286a14585694f00c35e424049df3219ae1964
+    gpus: all
+    init: true
+    restart: unless-stopped
+    ipc: host
+    environment:
+      VLLM_ENGINE_READY_TIMEOUT_S: "3600"
+      VLLM_USE_RUST_FRONTEND: "1"
+    volumes:
+      - "${HOME}/.cache/huggingface:/root/.cache/huggingface"
+      - "${HOME}/.cache/flashinfer:/root/.cache/flashinfer"
+    command:
+      - /root/.cache/huggingface/hub/models--Qwen--Qwen4-35B-A3B-FP8/snapshots/96ea0a8503cae69ab63ba4710bce595e50d2998e
+      - --served-model-name
+      - Qwen4-35B-A3B-FP8
+      - --trust-remote-code
+      - --enable-prefix-caching
+      - --tensor-parallel-size
+      - "1"
+      - --max-model-len
+      - "262144"
+      - --max-num-seqs
+      - "8"
+      - --max-num-batched-tokens
+      - "8192"
+      - --gpu-memory-utilization
+      - "0.85"
+      - --kv-cache-dtype
+      - nvfp4
+      - --attention-config.indexer_kv_dtype
+      - fp8
+      - --language-model-only
+      - --disable-flashinfer-autotune
+      - --speculative-config
+      - '{"method":"mtp","num_speculative_tokens":3}'
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - qwen4
+      - --reasoning-parser
+      - qwen4
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/models', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20m
+    stop_grace_period: 60s
+
   backend:
     build:
       context: .
@@ -8,9 +65,13 @@ services:
     image: dgx-ai-backend:local
     init: true
     restart: unless-stopped
+    depends_on:
+      vllm:
+        condition: service_healthy
     environment:
       APP_ENV: production
       VLLM_BASE_URL: "${VLLM_BASE_URL:-http://vllm:8000}"
+      VLLM_REQUEST_TIMEOUT_SECONDS: "${VLLM_REQUEST_TIMEOUT_SECONDS:-600}"
     ports:
       - "${BACKEND_BIND:-127.0.0.1}:8000:8000"
     read_only: true
