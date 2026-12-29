@@ -3,6 +3,11 @@ model_list:
     litellm_params:
       model: hosted_vllm/Qwen4-35B-A3B-FP8
       api_base: http://vllm:8000/v1
+      max_parallel_requests: 8
+
+router_settings:
+  num_retries: 0
+  default_max_parallel_requests: 8
 
 litellm_settings:
   turn_off_message_logging: true
