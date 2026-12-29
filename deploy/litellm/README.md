@@ -53,7 +53,7 @@ Use the returned key with any compatible client configured for base URL `http://
 curl --fail-with-body http://127.0.0.1:4000/v1/chat/completions \
   -H "Authorization: Bearer ${USER_API_KEY}" \
   -H 'Content-Type: application/json' \
-  -d '{"model":"Qwen4-35B-A3B-FP8","messages":[{"role":"user","content":"Reply exactly: LITELLM_QWEN_OK"}],"max_tokens":32}'
+  -d '{"model":"Qwen4-35B-A3B-FP8","messages":[{"role":"user","content":"Reply exactly: LITELLM_QWEN_OK"}],"max_tokens":256}'
 ```
 
 There are no per-user RPM/TPM quotas initially. A single LiteLLM deployment limit of 8 parallel requests is configured to match the vLLM engine's current maximum of 8 sequences; validate contention on Spark before changing it. Retries are disabled to avoid automatic duplicate load.
