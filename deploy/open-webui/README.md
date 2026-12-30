@@ -6,7 +6,7 @@ OpenWebUI is the human-facing UI. It connects privately to LiteLLM at `http://li
 
 - OpenWebUI image: `ghcr.io/open-webui/open-webui:v0.14.3`, targeting `linux/arm64`. It is a version tag, not a content-addressed digest.
 - With no internal DNS, clients need hosts-file entries from `deploy/caddy/README.md` and the Caddy root certificate installed.
-- OpenWebUI URLs: `https://spark-lan.dgx-ai.test/` from company LAN/VPN and `https://spark-tailnet.dgx-ai.test/` over Tailscale.
+- OpenWebUI URLs: `https://spark-local.dgx-ai.test/` from company LAN/VPN and `https://spark-onur.dgx-ai.test/` over Tailscale.
 - CORS allows only those exact HTTPS origins. Do not add `*`.
 - OpenWebUI authentication is enabled. The first account in a fresh data volume becomes admin; new users default to pending.
 - LiteLLM is the only model gateway. OpenWebUI uses a dedicated virtual key restricted to Qwen. The UI service key is shared by upstream requests, so LiteLLM accounting does not distinguish individual OpenWebUI users.

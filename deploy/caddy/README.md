@@ -7,18 +7,18 @@ Caddy is the only public-facing service for the AI UI and model API. It terminat
 Add the appropriate records to each client device's hosts file:
 
 ```text
-10.30.247.10 spark-lan.dgx-ai.test
-100.112.65.44 spark-tailnet.dgx-ai.test
+10.30.247.10 spark-local.dgx-ai.test
+100.112.65.44 spark-onur.dgx-ai.test
 ```
 
 The LAN/VPN name resolves to Spark's company-side address; the Tailscale name resolves to its Tailscale address. Users can keep both entries on the same device and use the URL reachable from their current network.
 
 ## User endpoints
 
-- OpenWebUI on company LAN/VPN: `https://spark-lan.dgx-ai.test/`
-- OpenWebUI over Tailscale: `https://spark-tailnet.dgx-ai.test/`
-- LiteLLM inference API on company LAN/VPN: `https://spark-lan.dgx-ai.test:8443/v1`
-- LiteLLM inference API over Tailscale: `https://spark-tailnet.dgx-ai.test:8443/v1`
+- OpenWebUI on company LAN/VPN: `https://spark-local.dgx-ai.test/`
+- OpenWebUI over Tailscale: `https://spark-onur.dgx-ai.test/`
+- LiteLLM inference API on company LAN/VPN: `https://spark-local.dgx-ai.test:8443/v1`
+- LiteLLM inference API over Tailscale: `https://spark-onur.dgx-ai.test:8443/v1`
 - Caddy forwards only `/v1` and `/v1/*` on port 8443 to LiteLLM. `/key/*`, `/ui`, and other LiteLLM admin routes are not proxied. LiteLLM virtual keys remain required for inference.
 - Backend stays loopback-only at `127.0.0.1:8000` and is not routed through Caddy.
 - OpenWebUI and LiteLLM remain on the private Compose network. LiteLLM's `127.0.0.1:4000` host binding remains available for local administration; it is not needed by remote API clients.
@@ -50,12 +50,12 @@ Before client hosts files are updated, test from Spark with explicit name-to-IP 
 
 ```bash
 curl -k -sS -o /dev/null -w 'OpenWebUI HTTP %{http_code}\n' \
-  --resolve spark-lan.dgx-ai.test:443:10.30.247.10 \
-  https://spark-lan.dgx-ai.test/
+  --resolve spark-local.dgx-ai.test:443:10.30.247.10 \
+  https://spark-local.dgx-ai.test/
 
 curl -k -sS -o /dev/null -w 'LiteLLM HTTP %{http_code}\n' \
-  --resolve spark-lan.dgx-ai.test:8443:10.30.247.10 \
-  https://spark-lan.dgx-ai.test:8443/v1/models
+  --resolve spark-local.dgx-ai.test:8443:10.30.247.10 \
+  https://spark-local.dgx-ai.test:8443/v1/models
 ```
 
 The unauthenticated LiteLLM request should return HTTP 401. After the CA root is trusted, verify OpenWebUI and use a Qwen-restricted virtual key for LiteLLM. Do not share API keys or the Caddy CA private key.

@@ -2,17 +2,17 @@
 	admin off
 }
 
-https://spark-lan.dgx-ai.test {
+https://spark-local.dgx-ai.test {
 	tls internal
 	reverse_proxy open-webui:8080
 }
 
-https://spark-tailnet.dgx-ai.test {
+https://spark-onur.dgx-ai.test {
 	tls internal
 	reverse_proxy open-webui:8080
 }
 
-https://spark-lan.dgx-ai.test:8443 {
+https://spark-local.dgx-ai.test:8443 {
 	tls internal
 	@litellm_inference path /v1 /v1/*
 	handle @litellm_inference {
@@ -23,7 +23,7 @@ https://spark-lan.dgx-ai.test:8443 {
 	}
 }
 
-https://spark-tailnet.dgx-ai.test:8443 {
+https://spark-onur.dgx-ai.test:8443 {
 	tls internal
 	@litellm_inference path /v1 /v1/*
 	handle @litellm_inference {
