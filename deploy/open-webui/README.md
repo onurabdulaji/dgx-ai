@@ -5,7 +5,8 @@ OpenWebUI is the human-facing UI. It connects privately to LiteLLM at `http://li
 ## Security and access
 
 - OpenWebUI image: `ghcr.io/open-webui/open-webui:v0.14.3`, targeting `linux/arm64`. It is a version tag, not a content-addressed digest.
-- Users access `https://10.30.247.10/` over company LAN/VPN or `https://100.112.65.44/` over Tailscale.
+- With no internal DNS, clients need hosts-file entries from `deploy/caddy/README.md` and the Caddy root certificate installed.
+- OpenWebUI URLs: `https://spark-lan.dgx-ai.test/` from company LAN/VPN and `https://spark-tailnet.dgx-ai.test/` over Tailscale.
 - CORS allows only those exact HTTPS origins. Do not add `*`.
 - OpenWebUI authentication is enabled. The first account in a fresh data volume becomes admin; new users default to pending.
 - LiteLLM is the only model gateway. OpenWebUI uses a dedicated virtual key restricted to Qwen. The UI service key is shared by upstream requests, so LiteLLM accounting does not distinguish individual OpenWebUI users.
@@ -15,4 +16,4 @@ OpenWebUI is the human-facing UI. It connects privately to LiteLLM at `http://li
 
 The first OpenWebUI startup fetched the default `sentence-transformers/all-MiniLM-L6-v2` embedding model from Hugging Face and cached it in `open-webui-data`. Embedding inference runs locally; this is not cloud LLM inference, but startup made external model-asset requests. Strict zero-egress deployments should pre-stage or replace this model before relying on RAG.
 
-For Caddy setup, CA trust installation, service validation, and certificate export, see [Caddy TLS reverse proxy](../caddy/README.md).
+For Caddy setup, client hosts entries, CA trust installation, service validation, and public root-certificate export, see [Caddy TLS reverse proxy](../caddy/README.md).
