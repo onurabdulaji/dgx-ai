@@ -154,5 +154,68 @@ services:
     cpus: 1.0
     stop_grace_period: 30s
 
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.3
+    platform: linux/arm64
+    init: true
+    restart: unless-stopped
+    depends_on:
+      litellm:
+        condition: service_started
+    environment:
+      WEBUI_AUTH: "true"
+      WEBUI_SECRET_KEY: "${OPENWEBUI_SECRET_KEY:?Set OPENWEBUI_SECRET_KEY in the untracked .env file}"
+      OPENAI_API_BASE_URL: http://litellm:4000/v1
+      OPENAI_API_KEY: "${OPENWEBUI_LITELLM_API_KEY:?Set OPENWEBUI_LITELLM_API_KEY in the untracked .env file}"
+      DEFAULT_USER_ROLE: pending
+      ENABLE_OPENAI_API_PASSTHROUGH: "false"
+      CORS_ALLOW_ORIGIN: "${OPENWEBUI_CORS_ALLOW_ORIGIN:-https://10.30.247.10;https://100.112.65.44}"
+    volumes:
+      - open-webui-data:/app/backend/data
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+    stop_grace_period: 30s
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    platform: linux/arm64
+    init: true
+    restart: unless-stopped
+    depends_on:
+      open-webui:
+        condition: service_started
+      litellm:
+        condition: service_started
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    ports:
+      - "10.30.247.10:443:443"
+      - "100.112.65.44:443:443"
+      - "10.30.247.10:8443:8443"
+      - "100.112.65.44:8443:8443"
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+    pids_limit: 128
+    mem_limit: 256m
+    cpus: 0.5
+    stop_grace_period: 30s
+
 volumes:
   litellm-postgres-data:
+  open-webui-data:
+  caddy-data:
+  caddy-config:
